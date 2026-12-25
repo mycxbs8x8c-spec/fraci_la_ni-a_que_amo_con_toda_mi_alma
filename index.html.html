@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Para ti — 25 de Diciembre</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-beige: #F5EFE6;
+      --card-cream: #FAF7F2;
+      --border-sand: #D8C8B8;
+      --text-brown: #3D322C;
+      --text-muted: #7A6B63;
+      --accent-rose: #B87D75;
+      --accent-sage: #6B7E6A;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-beige);
+      color: var(--text-brown);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* PANTALLA 1: CONTRASEÑA */
+    #lock-screen {
+      position: fixed; inset: 0;
+      background-color: var(--bg-beige);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 1000; transition: opacity 0.6s ease;
+    }
+    .lock-card {
+      background-color: var(--card-cream);
+      border: 1px solid var(--border-sand);
+      border-radius: 16px; padding: 44px 32px;
+      width: 90%; max-width: 360px; text-align: center;
+      box-shadow: 0 8px 24px rgba(61, 50, 44, 0.06);
+    }
+    .lock-card h2 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.7rem; font-weight: 600;
+      margin-bottom: 8px; color: var(--text-brown);
+    }
+    .lock-subtitle {
+      font-size: 0.85rem; color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+    .lock-card input {
+      width: 100%; padding: 12px 16px;
+      border-radius: 8px; border: 1px solid var(--border-sand);
+      background-color: #FFFFFF; color: var(--text-brown);
+      font-size: 1.05rem; text-align: center; letter-spacing: 5px;
+      margin-bottom: 16px; outline: none;
+    }
+    .lock-card input:focus { border-color: var(--accent-rose); }
+    .btn-solid {
+      width: 100%; padding: 12px;
+      border: none; border-radius: 8px;
+      background-color: var(--text-brown);
+      color: var(--card-cream);
+      font-weight: 400; font-size: 0.95rem;
+      letter-spacing: 0.5px; cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+    .btn-solid:hover { background-color: var(--accent-rose); }
+    .hint { font-size: 0.78rem; color: var(--text-muted); margin-top: 16px; }
+    .error-msg { font-size: 0.8rem; color: #A64B42; margin-top: 10px; display: none; }
+
+    /* PANTALLA 2: CINEMÁTICA */
+    #cinematic-screen {
+      position: fixed; inset: 0;
+      background-color: var(--bg-beige);
+      display: none; align-items: center; justify-content: center;
+      flex-direction: column; z-index: 900; overflow: hidden;
+    }
+    #lilyCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #cinematic-caption {
+      position: absolute; bottom: 18%;
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic; font-size: 1.9rem;
+      color: var(--text-brown); opacity: 0; transition: opacity 1s ease;
+      pointer-events: none; z-index: 910;
+    }
+    #open-container {
+      position: absolute; bottom: 10%; z-index: 920;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      opacity: 0; pointer-events: none; transition: opacity 1s ease;
+    }
+    #open-container.visible { opacity: 1; pointer-events: auto; }
+    .btn-open {
+      padding: 13px 46px; background-color: var(--text-brown);
+      border: 1px solid var(--text-brown); color: var(--card-cream);
+      font-family: 'Inter', sans-serif; font-size: 0.95rem; letter-spacing: 1.5px;
+      border-radius: 30px; cursor: pointer; transition: all 0.25s ease;
+    }
+    .btn-open:hover { background-color: var(--accent-rose); border-color: var(--accent-rose); }
+    .open-subtext { font-size: 0.85rem; color: var(--text-muted); text-align: center; padding: 0 20px; }
+
+    /* PANTALLA 3: PÁGINA */
+    #main-app { display: none; min-height: 100vh; background-color: var(--bg-beige); padding-bottom: 50px; }
+    .tab-bar {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; justify-content: center; gap: 8px;
+      background-color: var(--card-cream); border-bottom: 1px solid var(--border-sand);
+      padding: 12px 10px;
+    }
+    .tab-btn {
+      background: transparent; border: none; color: var(--text-muted);
+      font-family: 'Inter', sans-serif; font-size: 0.85rem;
+      padding: 8px 18px; border-radius: 20px; cursor: pointer; transition: all 0.2s ease;
+    }
+    .tab-btn.active { background-color: var(--text-brown); color: var(--card-cream); font-weight: 500; }
+    .container { max-width: 500px; margin: 0 auto; padding: 32px 20px; }
+    .tab-content { display: none; animation: fadeIn 0.35s ease; }
+    .tab-content.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .page-title { font-family: 'Cormorant Garamond', serif; font-size: 2.3rem; font-weight: 600; color: var(--text-brown); text-align: center; line-height: 1.15; }
+    .page-date { text-align: center; font-size: 0.85rem; color: var(--text-muted); margin-top: 6px; margin-bottom: 28px; letter-spacing: 1px; }
+
+    .letter-card {
+      background-color: var(--card-cream); color: var(--text-brown);
+      border-radius: 12px; padding: 32px 26px; border: 1px solid var(--border-sand);
+      line-height: 1.8; font-size: 0.95rem; box-shadow: 0 4px 16px rgba(61, 50, 44, 0.04);
+    }
+    .letter-card p + p { margin-top: 14px; }
+    .signature { margin-top: 24px; text-align: right; font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 1.5rem; color: var(--accent-rose); }
+
+    .polaroid-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .polaroid {
+      background-color: #FFFFFF; padding: 10px 10px 24px 10px;
+      border: 1px solid var(--border-sand); border-radius: 4px;
+      text-align: center; color: var(--text-brown); box-shadow: 0 4px 12px rgba(61, 50, 44, 0.05);
+    }
+    .polaroid img { width: 100%; height: 150px; object-fit: cover; border-radius: 2px; background-color: var(--bg-beige); }
+    .polaroid span { display: block; margin-top: 10px; font-size: 0.78rem; color: var(--text-muted); }
+
+    /* Reproductor YouTube + Fondo */
+    .now-playing {
+      background-color: var(--card-cream); border: 1px solid var(--border-sand);
+      border-radius: 12px; padding: 14px 16px; margin-bottom: 16px;
+    }
+    .now-playing-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      margin-bottom: 10px;
+    }
+    .now-playing-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); }
+    .now-playing-title { font-size: 0.94rem; font-weight: 500; color: var(--text-brown); }
+    .now-playing-controls { display: flex; align-items: center; gap: 8px; }
+    .mini-btn {
+      padding: 6px 12px; border-radius: 16px; border: 1px solid var(--border-sand);
+      background-color: var(--bg-beige); color: var(--text-brown); font-size: 0.76rem;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center;
+    }
+    .yt-box {
+      display: none; margin-top: 12px; border-radius: 10px; overflow: hidden;
+      border: 1px solid var(--border-sand); background: #000;
+    }
+    .yt-box.active { display: block; }
+    .yt-box iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; display: block; }
+    .yt-fallback {
+      display: none; margin-top: 10px; font-size: 0.8rem;
+      color: var(--text-muted); text-align: center;
+    }
+    .yt-fallback.active { display: block; }
+
+    .song-card {
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      background-color: var(--card-cream); color: var(--text-brown);
+      border: 1px solid var(--border-sand); border-radius: 10px;
+      padding: 14px 16px; margin-bottom: 12px; text-align: left; cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.2s ease, background-color 0.2s ease;
+    }
+    .song-card:hover { border-color: var(--accent-rose); transform: translateY(-1px); }
+    .song-card.playing { border-color: var(--accent-rose); background-color: #FBF4F2; }
+    .song-info { display: flex; flex-direction: column; gap: 2px; }
+    .song-title { font-weight: 500; font-size: 0.94rem; }
+    .song-note { font-size: 0.78rem; color: var(--text-muted); }
+    .song-actions { display: flex; align-items: center; gap: 8px; }
+    .yt-link {
+      font-size: 0.75rem; color: var(--accent-rose); text-decoration: none;
+      padding: 6px 10px; border-radius: 12px; border: 1px solid var(--border-sand);
+      background: var(--bg-beige);
+    }
+    .play-btn {
+      width: 34px; height: 34px; border-radius: 50%;
+      background-color: var(--bg-beige); border: 1px solid var(--border-sand);
+      color: var(--text-brown); display: flex; align-items: center; justify-content: center;
+      font-size: 0.75rem; flex-shrink: 0;
+    }
+    .song-card.playing .play-btn { background-color: var(--text-brown); color: var(--card-cream); border-color: var(--text-brown); }
+
+    .playlist-footer { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border-sand); }
+    .playlist-card {
+      display: flex; align-items: center; justify-content: space-between;
+      background-color: var(--card-cream); color: var(--text-brown);
+      border: 1px solid var(--accent-rose); border-radius: 12px;
+      padding: 16px 18px; text-decoration: none;
+    }
+    .playlist-badge { font-size: 0.82rem; font-weight: 500; color: var(--accent-rose); }
+  </style>
+</head>
+<body>
+
+  <div id="lock-screen">
+    <div class="lock-card">
+      <h2>Para el amor de mi vida</h2>
+      <p class="lock-subtitle">ingresa la contraseña, tu puedes!!</p>
+      <input type="password" id="password-input" placeholder="••••" />
+      <button class="btn-solid" onclick="checkPassword()">Entrar</button>
+      <div class="hint">Pista: la hora de cuando nos volvimos? "lleva una , "</div>
+      <div class="error-msg" id="error-msg">Contraseña incorrecta, intenta de nuevo</div>
+    </div>
+  </div>
+
+  <div id="cinematic-screen">
+    <canvas id="lilyCanvas"></canvas>
+    <div id="cinematic-caption">para ti, mi amor</div>
+    <div id="open-container">
+      <button class="btn-open" onclick="openMainApp()">Abrir</button>
+      <div class="open-subtext">Feliz cumpleaños chiquita bella, esto es con todo el corazon i love u</div>
+    </div>
+  </div>
+
+  <div id="main-app">
+    <nav class="tab-bar">
+      <button class="tab-btn active" onclick="showTab('inicio', this)">Inicio</button>
+      <button class="tab-btn" onclick="showTab('fotos', this)">Fotos</button>
+      <button class="tab-btn" onclick="showTab('canciones', this)">Canciones</button>
+      <button class="tab-btn" id="music-btn" onclick="toggleMusic()" title="Pausar o reproducir música">♪</button>
+    </nav>
+
+    <div class="container">
+      <div id="tab-inicio" class="tab-content active">
+        <h1 class="page-title">Feliz Feliz cumpleañosss!!!!</h1>
+        <p class="page-date">25/12/26</p>
+        <div class="letter-card">
+          <p>Hoy me levanto con el corazón bien lleno porque el amor de mi vida está cumpliendo años. Qué alegría tan grande poder celebrarte un año más, verte crecer y saber que me toca compartir este pedazo de vida contigo.</p>
+          <p>Eres mi regalo más bonito, sin duda alguna. Te amo con toda el alma y nunca me voy a cansar de decírtelo. Cuando pienso en mi futuro, en mi casa, en todo lo que quiero construir, eres tú: la mujer con la que me quiero casar, mi compañera de siempre y lo mejor que me ha pasado.</p>
+          <p>A veces todavía me cuesta creer que seas tú, en serio, qué suerte la mía que el destino nos juntara. Gracias de corazón por tanta paciencia, por tu cariño, por aguantarme en los días pesados y por seguir ahí, firme, igual que yo voy a estar para ti pase lo que pase.</p>
+          <p>Hoy quiero que te consientan, que rías un montón y que te la pases de lo mejor. Armé este detallito secreto con todo mi cariño para sacarte una sonrisa espero que te encante, chiquita bella feliz cumpleaños mi amor!</p>
+          <div class="signature">Att: scary lary "y papita"</div>
+        </div>
+      </div>
+
+      <div id="tab-fotos" class="tab-content">
+        <h2 class="page-title">Nuestros Momentos</h2>
+        <p class="page-date">RECUERDOS FAVORITOS</p>
+        <div class="polaroid-grid">
+          <div class="polaroid"><img src="w.jpeg" alt="Foto 1"><span>mi lugar favorito</span></div>
+          <div class="polaroid"><img src="f.jpeg" alt="Foto 2"><span>lo mejor de mi vida</span></div>
+          <div class="polaroid"><img src="q.jpeg" alt="Foto 3"><span>mi chiquilla bella</span></div>
+          <div class="polaroid"><img src="c.jpeg" alt="Foto 4"><span>i love u</span></div>
+          <div class="polaroid"><img src="s.jpeg" alt="Foto 5"><span>mi razon de sonreir</span></div>
+          <div class="polaroid"><img src="a.jpeg" alt="Foto 6"><span>mi 2da mitad</span></div>
+          <div class="polaroid"><img src="r.jpeg" alt="Foto 7"><span>nuestro primer hallowen</span></div>
+          <div class="polaroid"><img src="x.jpeg" alt="Foto 8"><span>mi felicidad</span></div>
+          <div class="polaroid"><img src="g.jpeg" alt="Foto 8"><span>mi todo</span></div>
+          <div class="polaroid"><img src="v.jpeg" alt="Foto 8"><span>mi persona favorita</span></div>
+          <div class="polaroid"><img src="z.jpeg" alt="Foto 8"><span>mi unica forma de reir</span></div>
+        </div>
+      </div>
+
+      <div id="tab-canciones" class="tab-content">
+        <h2 class="page-title">6  mariachis tocaran...</h2>
+        <p class="page-date">TOCA UNA CANCIÓN PARA VER SU VIDEO</p>
+
+        <div class="now-playing">
+          <div class="now-playing-top">
+            <div>
+              <div class="now-playing-label" id="player-mode">Música de fondo</div>
+              <div class="now-playing-title" id="player-title">Tv Girl - Loving Machine (Sub español)</div>
+            </div>
+            <div class="now-playing-controls">
+              <a class="mini-btn" id="yt-external-btn" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
+              <button class="mini-btn" onclick="playBgMusic()">Fondo</button>
+            </div>
+          </div>
+          <div class="yt-box" id="yt-box">
+            <iframe
+              id="yt-frame"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowfullscreen>
+            </iframe>
+          </div>
+          <div class="yt-fallback" id="yt-fallback">
+            Si sale Error 153 o pantalla negra, abre el video con <strong>YouTube ↗</strong> (en <code>file://</code> o en videos bloqueados para embed).
+          </div>
+        </div>
+
+        <div id="songs-list"></div>
+
+        <div class="playlist-footer">
+          <a class="playlist-card" id="playlist-link" href="https://open.spotify.com/" target="_blank" rel="noopener noreferrer">
+            <div class="song-info">
+              <span class="song-title">Abrir playlist completa</span>
+              <span class="song-note">Escúchala entera cuando quieras</span>
+            </div>
+            <span class="playlist-badge">Ir →</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <audio id="bg-music" src="Tv Girl - Loving Machine (Sub español).mp3" loop preload="auto"></audio>
+
+  <script>
+    const CORRECT_PASSWORD = "5,45";
+    const BG_MUSIC_TITLE = "Tv Girl - Loving Machine (Sub español)";
+    const PLAYLIST_URL = "https://open.spotify.com/playlist/3siJHwr7o7PzU16JYL35px?si=8b3f8b1cca324556";
+
+    const SONGS = [
+      { title: "1. Sabes Una Cosa", note: "el inicio", youtubeId: "UuGrc3vvdMw" },
+      { title: "2. El Milagro De Tus Ojos", note: "la que habla de ti", youtubeId: "gnGHarl9dIY" },
+      { title: "3. Contigo Aprendí", note: " aprendi contigo", youtubeId: "Ni_ug4iKIG0" },
+      { title: "4. Amorcito Corazón", note: " mis formas de amarte", youtubeId: "h1r96B1MHmc" },
+      { title: "5. Hasta Dónde Te Quiero", note: "mi razon de estar contigo", youtubeId: "rYwXfmgNSVI" },
+      { title: "6. Si Nos Dejan", note: "Para toda la vida juntos", youtubeId: "V_RkPtvI7WY" },
+      { title: "7. Sabor A Mí", note: "Porque eres como yo", youtubeId: "cNo-d6Y6w8Y" },
+      { title: "8. Piel Canela", note: "Una joya en mi vida", youtubeId: "p9Cqv2F84h4" },
+      { title: "9. Sin Ti", note: "no pudiera vivir sin ti", youtubeId: "tqKCXJaSr60" },
+      { title: "10. Prometo", note: "la mas especial y la que te dedico con todo corazon", youtubeId: "UrdSvtSa5m8" }
+    ];
+
+    function extractYouTubeId(input) {
+      if (!input) return "";
+      const str = String(input).trim();
+      const shortMatch = str.match(/youtu\.be\/([A-Za-z0-9_-]{6,})/);
+      if (shortMatch) return shortMatch[1];
+      const watchMatch = str.match(/[?&]v=([A-Za-z0-9_-]{6,})/);
+      if (watchMatch) return watchMatch[1];
+      const embedMatch = str.match(/embed\/([A-Za-z0-9_-]{6,})/);
+      if (embedMatch) return embedMatch[1];
+      return str.split("?")[0];
+    }
+
+    const playlistLinkEl = document.getElementById("playlist-link");
+    if (playlistLinkEl) playlistLinkEl.href = PLAYLIST_URL;
+
+    const bgMusic = document.getElementById("bg-music");
+    const ytBox = document.getElementById("yt-box");
+    const ytFrame = document.getElementById("yt-frame");
+    const ytFallback = document.getElementById("yt-fallback");
+    const ytExternalBtn = document.getElementById("yt-external-btn");
+    let activeSongIndex = null;
+
+    function renderSongsList() {
+      const container = document.getElementById("songs-list");
+      container.innerHTML = SONGS.map((song, idx) => {
+        const id = extractYouTubeId(song.youtubeId);
+        const url = `https://youtu.be/${encodeURIComponent(id)}`;
+        return `
+          <div class="song-card" id="song-card-${idx}" onclick="selectSong(${idx})">
+            <div class="song-info">
+              <span class="song-title">${song.title}</span>
+              <span class="song-note">${song.note}</span>
+            </div>
+            <div class="song-actions">
+              <a class="yt-link" href="${url}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">Abrir</a>
+              <div class="play-btn" id="song-btn-${idx}">▶</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function updatePlayerUI() {
+      const topBtn = document.getElementById("music-btn");
+      const modeEl = document.getElementById("player-mode");
+      const titleEl = document.getElementById("player-title");
+
+      if (topBtn) topBtn.textContent = !bgMusic.paused ? "❚❚" : "♪";
+
+      SONGS.forEach((_, idx) => {
+        const card = document.getElementById(`song-card-${idx}`);
+        const btn = document.getElementById(`song-btn-${idx}`);
+        const isThis = activeSongIndex === idx;
+        if (card) card.classList.toggle("playing", isThis);
+        if (btn) btn.textContent = isThis ? "■" : "▶";
+      });
+
+      if (activeSongIndex !== null) {
+        const song = SONGS[activeSongIndex];
+        const id = extractYouTubeId(song.youtubeId);
+        modeEl.textContent = "Video de YouTube";
+        titleEl.textContent = song.title;
+        ytExternalBtn.href = `https://youtu.be/${encodeURIComponent(id)}`;
+      } else {
+        modeEl.textContent = "Música de fondo";
+        titleEl.textContent = BG_MUSIC_TITLE;
+        ytExternalBtn.href = "https://www.youtube.com/";
+      }
+    }
+
+    function playBgMusic() {
+      activeSongIndex = null;
+      ytFrame.src = "";
+      ytBox.classList.remove("active");
+      ytFallback.classList.remove("active");
+      bgMusic.volume = 0.6;
+      bgMusic.play().then(updatePlayerUI).catch(updatePlayerUI);
+    }
+
+    function toggleMusic() {
+      if (activeSongIndex !== null) {
+        playBgMusic();
+        return;
+      }
+      if (!bgMusic.paused) {
+        bgMusic.pause();
+        updatePlayerUI();
+      } else {
+        playBgMusic();
+      }
+    }
+
+    function selectSong(index) {
+      const song = SONGS[index];
+      if (!song) return;
+
+      if (activeSongIndex === index) {
+        playBgMusic();
+        return;
+      }
+
+      const id = extractYouTubeId(song.youtubeId);
+      bgMusic.pause();
+      activeSongIndex = index;
+      ytBox.classList.add("active");
+      ytFallback.classList.toggle("active", window.location.protocol === "file:");
+      ytFrame.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0`;
+      updatePlayerUI();
+    }
+
+    bgMusic.addEventListener("play", updatePlayerUI);
+    bgMusic.addEventListener("pause", updatePlayerUI);
+
+    renderSongsList();
+    updatePlayerUI();
+
+    function checkPassword() {
+      const input = document.getElementById("password-input").value;
+      if (input === CORRECT_PASSWORD) {
+        playBgMusic();
+        const lock = document.getElementById("lock-screen");
+        lock.style.opacity = "0";
+        setTimeout(() => {
+          lock.style.display = "none";
+          startBouquetCinematic();
+        }, 600);
+      } else {
+        document.getElementById("error-msg").style.display = "block";
+      }
+    }
+
+    document.getElementById("password-input").addEventListener("keypress", (e) => {
+      if (e.key === "Enter") checkPassword();
+    });
+
+    function showTab(tabId, btn) {
+      document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
+      document.getElementById("tab-" + tabId).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    function openMainApp() {
+      document.getElementById("cinematic-screen").style.display = "none";
+      document.getElementById("main-app").style.display = "block";
+      if (activeSongIndex === null && bgMusic.paused) {
+        bgMusic.play().then(updatePlayerUI).catch(() => {});
+      }
+    }
+
+    // ================= RAMO BUCHÓN DE 30 FLORES (10 LIRIOS, 10 ROSAS, 10 GERBERAS) =================
+    function startBouquetCinematic() {
+      const screen = document.getElementById("cinematic-screen");
+      screen.style.display = "flex";
+      const canvas = document.getElementById("lilyCanvas");
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width = window.innerWidth;
+      const H = canvas.height = window.innerHeight;
+      const scale = Math.min(W / 400, H / 640) * 1.12;
+      const cx = W / 2;
+      const cy = H * 0.74;
+      const pSize = Math.max(2, Math.round(2.1 * scale));
+      const cubes = [];
+
+      function addCube(x, y, color, delay) {
+        cubes.push({
+          x, y, color, delay,
+          vx: (Math.random() - 0.5) * 1.5,
+          vy: -0.6 - Math.random() * 1.6,
+          alpha: 1,
+          size: pSize
+        });
+      }
+
+      const wrapRows = 46;
+      for (let row = 0; row < wrapRows; row++) {
+        const t = row / wrapRows;
+        const y = cy - 15 * scale - t * 185 * scale;
+        const halfW = (28 + t * 142) * scale;
+        const step = Math.max(pSize * 2, 5 * scale);
+        for (let x = cx - halfW; x <= cx + halfW; x += step) {
+          const edgeDist = Math.abs(x - cx) / halfW;
+          const col = edgeDist > 0.85 ? "#C5A88F" : (row % 2 === 0 ? "#EADBC8" : "#DFC9B1");
+          addCube(x, y, col, 8 + t * 30);
+        }
+      }
+
+      const stems = [
+        { ang: -0.62, len: 215 }, { ang: -0.48, len: 245 }, { ang: -0.34, len: 275 },
+        { ang: -0.20, len: 300 }, { ang: -0.07, len: 320 }, { ang:  0.07, len: 320 },
+        { ang:  0.20, len: 300 }, { ang:  0.34, len: 275 }, { ang:  0.48, len: 245 },
+        { ang:  0.62, len: 215 }
+      ];
+      stems.forEach((s, idx) => {
+        const total = s.len * scale;
+        for (let i = 0; i < total; i += pSize) {
+          const px = cx + Math.sin(s.ang) * i;
+          const py = cy - Math.cos(s.ang) * i;
+          const shade = i % 6 < 2 ? "#5C6E58" : (i % 6 < 4 ? "#6B7E6A" : "#80947E");
+          addCube(px, py, shade, (i / scale) * 0.18 + idx * 3);
+        }
+      });
+
+      const lilies = [
+        { dx:    0, dy: -315, r: 30, c1: "#FAF4EE", c2: "#D8A6A0", c3: "#B87D75", delay: 38 },
+        { dx:  -78, dy: -290, r: 28, c1: "#FAF4EE", c2: "#E5C1BA", c3: "#C59189", delay: 42 },
+        { dx:   78, dy: -290, r: 28, c1: "#FAF4EE", c2: "#E5C1BA", c3: "#C59189", delay: 45 },
+        { dx: -148, dy: -245, r: 26, c1: "#FDF9F5", c2: "#E0B2AA", c3: "#BA8179", delay: 49 },
+        { dx:  148, dy: -245, r: 26, c1: "#FDF9F5", c2: "#E0B2AA", c3: "#BA8179", delay: 52 },
+        { dx:  -42, dy: -240, r: 27, c1: "#FAF4EE", c2: "#D8A6A0", c3: "#B87D75", delay: 55 },
+        { dx:   42, dy: -240, r: 27, c1: "#FAF4EE", c2: "#D8A6A0", c3: "#B87D75", delay: 58 },
+        { dx: -118, dy: -185, r: 25, c1: "#FDF9F5", c2: "#E5C1BA", c3: "#C59189", delay: 62 },
+        { dx:  118, dy: -185, r: 25, c1: "#FDF9F5", c2: "#E5C1BA", c3: "#C59189", delay: 65 },
+        { dx:    0, dy: -175, r: 26, c1: "#FAF4EE", c2: "#E0B2AA", c3: "#BA8179", delay: 68 }
+      ];
+      lilies.forEach((l) => {
+        const lx = cx + l.dx * scale, ly = cy + l.dy * scale, maxR = l.r * scale;
+        for (let p = 0; p < 6; p++) {
+          const ang = (p / 6) * Math.PI * 2 + 0.25;
+          for (let r = 0; r < maxR; r += pSize) {
+            const width = Math.sin((r / maxR) * Math.PI) * 8.5 * scale;
+            for (let w = -width; w <= width; w += pSize) {
+              const px = lx + Math.cos(ang) * r - Math.sin(ang) * w;
+              const py = ly + Math.sin(ang) * r + Math.cos(ang) * w;
+              const col = r < maxR * 0.35 ? l.c1 : (r < maxR * 0.72 ? l.c2 : l.c3);
+              addCube(px, py, col, l.delay + (r / scale) * 0.45);
+            }
+          }
+        }
+        for (let s = 0; s < 5; s++) {
+          const sa = (s / 5) * Math.PI * 2;
+          for (let sr = 0; sr < 7 * scale; sr += pSize) {
+            addCube(lx + Math.cos(sa) * sr, ly + Math.sin(sa) * sr, "#C9A66B", l.delay + 8);
+          }
+        }
+      });
+
+      const roses = [
+        { dx: -172, dy: -185, r: 21, cBase: "#C98B80", cDark: "#9E6258", delay: 72 },
+        { dx:  172, dy: -185, r: 21, cBase: "#D9A894", cDark: "#B27E6A", delay: 75 },
+        { dx:  -62, dy: -195, r: 22, cBase: "#E3C1B4", cDark: "#B8867A", delay: 78 },
+        { dx:   62, dy: -195, r: 22, cBase: "#C98B80", cDark: "#9E6258", delay: 80 },
+        { dx: -145, dy: -125, r: 20, cBase: "#B87D75", cDark: "#8F5750", delay: 83 },
+        { dx:  145, dy: -125, r: 20, cBase: "#D9A894", cDark: "#B27E6A", delay: 85 },
+        { dx:  -78, dy: -120, r: 21, cBase: "#E3C1B4", cDark: "#B8867A", delay: 88 },
+        { dx:   78, dy: -120, r: 21, cBase: "#C98B80", cDark: "#9E6258", delay: 90 },
+        { dx:  -26, dy: -115, r: 20, cBase: "#B87D75", cDark: "#8F5750", delay: 92 },
+        { dx:   34, dy: -105, r: 19, cBase: "#E3C1B4", cDark: "#B8867A", delay: 95 }
+      ];
+      roses.forEach((ro) => {
+        const rx = cx + ro.dx * scale, ry = cy + ro.dy * scale, maxR = ro.r * scale;
+        for (let rad = 0; rad < maxR; rad += pSize) {
+          const count = Math.max(4, Math.floor(2 * Math.PI * rad / pSize));
+          for (let i = 0; i < count; i++) {
+            const ang = (i / count) * Math.PI * 2;
+            const px = rx + Math.cos(ang) * rad;
+            const py = ry + Math.sin(ang) * rad * 0.88;
+            const col = (rad % (7 * scale) < 2.8 * scale) ? ro.cDark : ro.cBase;
+            addCube(px, py, col, ro.delay + (rad / scale) * 0.5);
+          }
+        }
+      });
+
+      const gerberas = [
+        { dx: -112, dy: -265, r: 20, cPetal: "#E8C5B8", cCenter: "#C49A6C", delay: 74 },
+        { dx:  112, dy: -265, r: 20, cPetal: "#D8A6A0", cCenter: "#B88C5D", delay: 77 },
+        { dx: -185, dy: -135, r: 19, cPetal: "#EFE2D4", cCenter: "#C49A6C", delay: 81 },
+        { dx:  185, dy: -135, r: 19, cPetal: "#E8C5B8", cCenter: "#B88C5D", delay: 84 },
+        { dx: -112, dy: -148, r: 20, cPetal: "#D8A6A0", cCenter: "#C49A6C", delay: 87 },
+        { dx:  112, dy: -148, r: 20, cPetal: "#EFE2D4", cCenter: "#B88C5D", delay: 90 },
+        { dx:  -48, dy: -158, r: 19, cPetal: "#E8C5B8", cCenter: "#C49A6C", delay: 93 },
+        { dx:   48, dy: -158, r: 19, cPetal: "#D8A6A0", cCenter: "#B88C5D", delay: 96 },
+        { dx:  -95, dy:  -82, r: 18, cPetal: "#EFE2D4", cCenter: "#C49A6C", delay: 99 },
+        { dx:   95, dy:  -82, r: 18, cPetal: "#E8C5B8", cCenter: "#B88C5D", delay: 102 }
+      ];
+      gerberas.forEach((g) => {
+        const gx = cx + g.dx * scale, gy = cy + g.dy * scale, maxR = g.r * scale, cR = maxR * 0.32;
+        for (let r = 0; r < cR; r += pSize) {
+          const count = Math.max(4, Math.floor(2 * Math.PI * r / pSize));
+          for (let i = 0; i < count; i++) {
+            const ang = (i / count) * Math.PI * 2;
+            addCube(gx + Math.cos(ang) * r, gy + Math.sin(ang) * r * 0.9, g.cCenter, g.delay);
+          }
+        }
+        for (let petal = 0; petal < 18; petal++) {
+          const ang = (petal / 18) * Math.PI * 2;
+          for (let r = cR; r < maxR; r += pSize) {
+            addCube(gx + Math.cos(ang) * r, gy + Math.sin(ang) * r * 0.9, g.cPetal, g.delay + (r / scale) * 0.35);
+          }
+        }
+      });
+
+      const FPS = 60;
+      const BUILD_FRAMES = 5 * FPS;
+      const DISPERSE_FRAMES = 3 * FPS;
+      const TOTAL_FRAMES = BUILD_FRAMES + DISPERSE_FRAMES;
+
+      let maxDelay = 1;
+      for (const c of cubes) {
+        if (c.delay > maxDelay) maxDelay = c.delay;
+      }
+      const delayFactor = (BUILD_FRAMES * 0.72) / maxDelay;
+      for (const c of cubes) {
+        c.delay = c.delay * delayFactor;
+      }
+
+      const fadeStep = 1 / DISPERSE_FRAMES;
+      let frame = 0;
+      const caption = document.getElementById("cinematic-caption");
+      const openContainer = document.getElementById("open-container");
+
+      function animate() {
+        ctx.clearRect(0, 0, W, H);
+        frame++;
+
+        if (frame === Math.round(BUILD_FRAMES * 0.85)) caption.style.opacity = "1";
+        const dispersing = frame > BUILD_FRAMES;
+        if (frame === BUILD_FRAMES) caption.style.opacity = "0";
+
+        let alive = false;
+        for (const c of cubes) {
+          if (frame < c.delay) {
+            alive = true;
+            continue;
+          }
+          if (dispersing) {
+            c.x += c.vx * 0.7;
+            c.y += c.vy * 0.7;
+            c.alpha -= fadeStep;
+          }
+          if (c.alpha > 0) {
+            alive = true;
+            ctx.globalAlpha = Math.max(0, c.alpha);
+            ctx.fillStyle = c.color;
+            ctx.fillRect(c.x, c.y, c.size, c.size);
+          }
+        }
+        ctx.globalAlpha = 1;
+
+        if (alive && frame < TOTAL_FRAMES) {
+          requestAnimationFrame(animate);
+        } else {
+          openContainer.classList.add("visible");
+        }
+      }
+      animate();
+    }
+  </script>
+</body>
+</html>
